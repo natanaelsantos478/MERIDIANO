@@ -38,6 +38,9 @@ func _ready() -> void:
 		get_viewport().use_taa = false
 		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 		get_viewport().scaling_3d_scale = 0.77
+	# integrated GPUs get the light preset (scripts/quality.gd); --quality low|high forces one
+	Quality.detect(args)
+	Quality.apply_viewport(get_viewport())
 	pack = BattlePack.open(dir)
 	if pack == null:
 		get_tree().quit(1)
@@ -62,12 +65,15 @@ func _ready() -> void:
 	_fog0 = env.fog_density
 	_hfog0 = env.fog_height_density
 	eb.sun.shadow_enabled = not _debug_flags.has("shadow")
+	Quality.apply_environment(eb.sun, env)
+	_fog0 = env.fog_density
 
 	await _step(ls, "Construindo o terreno", 0.25)
 	var tb := TerrainBuilder.new()
 	rig = CameraRig.new()
 	rig.limit = pack.size_m * 0.5
 	add_child(rig)
+	Quality.apply_camera(rig.cam)
 	terrain = tb.create(self)
 	rig.terrain = terrain
 	terrain.set_camera(rig.cam)
@@ -134,7 +140,7 @@ func _ready() -> void:
 	grass = GrassField.new()
 	add_child(grass)
 	grass.setup(pack, terrain, rig)
-	if _debug_flags.has("grass"):
+	if _debug_flags.has("grass") or Quality.low:
 		grass.queue_free()
 	else:
 		grass.build_all()
@@ -144,6 +150,8 @@ func _ready() -> void:
 	var trees := TreeField.new()
 	add_child(trees)
 	trees.setup(pack, terrain, rig)
+	if Quality.low:
+		trees.density = Quality.LOW_TREES
 	if not _debug_flags.has("trees"):
 		trees.plant_all()
 		trees.build_near_now()
@@ -202,15 +210,20 @@ func _ready() -> void:
 	combat.airfield = airport.take_off(combat.homes[0], combat.homes[1] - combat.homes[0])
 
 	await _step(ls, "Preparando gráficos", 0.95)
+	# the aircraft of this battle: loaded, cut and drawn once now (under the loading screen), not when they take off
+	var cam_t := rig.cam.global_transform
+	var warm := Aircraft.prepare_models(self, cam_t.origin - cam_t.basis.z * 60.0, 1 if Quality.low else 4)
 	for i in 30:
 		await get_tree().process_frame
+	for n in warm:
+		n.queue_free()
 	times.total = Time.get_ticks_msec() - t0
 	print("LOAD ms ", times)
 	ls.queue_free()
 	if deploy:
 		var dp := Deployment.new()
 		add_child(dp)
-		combat.budget = clampi(int(pack.meta.get("battle", {}).get("budget", _args().get("budget", "700"))), 150, 3000)
+		combat.budget = Quality.budget(clampi(int(pack.meta.get("battle", {}).get("budget", _args().get("budget", "700"))), 150, 3000))
 		dp.begin(combat, Deployment.build_pool(pack.meta, _args(), combat.armour))
 		combat.pools = dp.pool
 		var test_shot: String = _args().get("deploy_test", "")

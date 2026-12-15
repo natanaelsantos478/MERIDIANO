@@ -78,6 +78,7 @@ var _fbuf := {}              # Vector2i -> PackedFloat32Array: the cell's full p
 var _imp_mesh: ArrayMesh
 var _imp_mat: ShaderMaterial
 var count := 0
+var density := 1.0           # share of trees planted (Quality.LOW_TREES on integrated GPUs)
 
 
 func setup(p: BattlePack, t: Terrain3D, f: Node3D) -> void:
@@ -161,6 +162,9 @@ func plant_all() -> void:
 	var n := pack.landcover.get_width()
 	var half := pack.size_m * 0.5 + pack.border_m * 0.6
 	var rng := RandomNumberGenerator.new()
+	# thinning draws from its own generator: at density 1 the woods are exactly the full-quality ones
+	var thin := RandomNumberGenerator.new()
+	thin.seed = 7
 	for cls in planting.keys():
 		for rule in planting[cls]:
 			var group: Array = groups.get(rule[0], [])
@@ -181,6 +185,12 @@ func plant_all() -> void:
 					if lc[k] != cls:
 						continue
 					if rng.randf() > prob * (0.4 + 0.6 * lc[k + 1] / 255.0):
+						continue
+					if density < 1.0 and thin.randf() > density:
+						rng.randf()  # the skipped tree's own draws, so the next trees stay where they were
+						rng.randf()
+						rng.randf()
+						rng.randf()
 						continue
 					_add(group[_pick(group, rng)], x, zz, rng)
 	print("TREES ", count, " in ", cells.size(), " cells")

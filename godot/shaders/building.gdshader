@@ -10,8 +10,11 @@ shader_type spatial;
 uniform sampler2DArray alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tex_m = 2.5;  // metres per texture repeat
-// real roofs cut out of the satellite photo (layer = UV2.x - 100), stretched over the roof's rectangle: UV 0..1
+// real roofs cut out of the satellite photo (roof = UV2.x - 100), stretched over the roof's rectangle: UV 0..1.
+// Four roofs per 512 px layer (tools/godot/telhados_atlas.py): roof n is in layer n / 4, quadrant n % 4 (x = q % 2,
+// y = q / 2). The UV is kept 2 px inside its quadrant so a neighbour's edge never bleeds in.
 uniform sampler2DArray roof_photo : source_color, filter_linear_mipmap_anisotropic;
+const float ROOF_PAD = 2.0 / 256.0;
 // real wall materials (layer = UV2.x - 200): colour + AO, normal + roughness, metres one repeat covers
 uniform sampler2DArray fac_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray fac_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -121,7 +124,11 @@ void fragment() {
 			col = mix(col, photo * (lum / 0.38), 0.55);
 		}
 		if (v_layer > 99.5) {
-			col = texture(roof_photo, vec3(UV, v_layer - 100.0)).rgb * 1.04;
+			float roof_i = floor(v_layer - 100.0 + 0.5);
+			float roof_l = floor(roof_i / 4.0);
+			float roof_q = roof_i - roof_l * 4.0;
+			vec2 roof_uv = (clamp(UV, vec2(ROOF_PAD), vec2(1.0 - ROOF_PAD)) + vec2(mod(roof_q, 2.0), floor(roof_q / 2.0))) * 0.5;
+			col = texture(roof_photo, vec3(roof_uv, roof_l)).rgb * 1.04;
 			n = vec4(0.5, 0.5, 1.0, 0.85);
 		}
 		tint = 0.5;

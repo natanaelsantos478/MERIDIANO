@@ -87,6 +87,28 @@ async function prepare(input) {
   });
   return s;
 }
+// Graphics API for the battle. Intel integrated GPUs crash with Vulkan on the first Terrain3D frame (seen on UHD
+// Graphics / i5-1035G1, drivers of 2021 and 2026), while Direct3D 12 runs; dedicated GPUs keep Vulkan.
+// Override: MERIDIANO_GODOT_DRIVER=vulkan|d3d12, or a file render-driver.txt with that word in the cache folder.
+let gpuDriver = null;
+let gpuIntegrated = false;   // only an integrated GPU: the battle gets its light preset (--quality low)
+async function renderDriver() {
+  if (process.env.MERIDIANO_GODOT_DRIVER) return process.env.MERIDIANO_GODOT_DRIVER;
+  try { const f = (await fs.readFile(path.join(cache, 'render-driver.txt'), 'utf8')).trim(); if (/^(vulkan|d3d12|opengl3)$/.test(f)) return f; } catch {}
+  if (gpuDriver) return gpuDriver;
+  gpuDriver = 'vulkan';
+  if (process.platform === 'win32') {
+    const names = await new Promise(resolve => {
+      const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance Win32_VideoController).Name -join "|"'], {windowsHide:true});
+      let out = ''; p.stdout.on('data', b => { out += b; }); p.on('error', () => resolve('')); p.on('close', () => resolve(out.trim()));
+    });
+    const dedicated = /NVIDIA|GeForce|Quadro|Radeon RX|Radeon Pro|Arc(\(TM\))? [AB]\d/i.test(names);
+    if (!dedicated && /Intel/i.test(names)) gpuDriver = 'd3d12';
+    gpuIntegrated = !dedicated && /Intel|Radeon/i.test(names);
+    console.log('GPU:', names || '?', '-> driver', gpuDriver);
+  }
+  return gpuDriver;
+}
 async function launch(s) {
   if (s.state!=='ready') throw new Error('O cenário ainda não está pronto');
   const bundled=path.join(root,'runtime','Godot.exe');
@@ -100,7 +122,9 @@ async function launch(s) {
   // window must not be seen as an app of its own (maximised, with a title bar, in the middle of the screen): it is born
   // windowed and far off the screen, and the helper moves it over the campaign window as soon as it exists.
   const place=embed?['--windowed','--resolution','1280x720','--position','-20000,-20000']:[];
-  const args=[...gameArgs,...place,'--','--battle',pack,'--keep','--session',s.id,'--result',path.join(s.dir,'result.json')];
+  const driver=await renderDriver();
+  const quality=process.env.MERIDIANO_QUALITY || (gpuIntegrated ? 'low' : 'auto');
+  const args=['--rendering-driver',driver,...gameArgs,...place,'--','--battle',pack,'--keep','--session',s.id,'--result',path.join(s.dir,'result.json'),'--quality',quality];
   const child=run(godot,args,{cwd:await exists(mainPack)?path.join(root,'runtime'):root}); s.child=child;s.state='running';s.stage='Batalha aberta no Godot'; await persist(s);
   if (child.pid && embed) spawn(host,['--embed',String(child.pid)],{cwd:root,detached:true,stdio:'ignore',windowsHide:true}).unref();
   child.stdout.on('data',()=>{});child.stderr.on('data',b=>{s.runtimeLog=((s.runtimeLog||'')+b.toString()).slice(-12000);});

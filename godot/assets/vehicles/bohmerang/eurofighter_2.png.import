@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dayaj3ltjkc2y"
-path="res://.godot/imported/eurofighter_2.png-c607b5c804d4dd2bdc9e3115964b2ee4.ctex"
+path.s3tc="res://.godot/imported/eurofighter_2.png-c607b5c804d4dd2bdc9e3115964b2ee4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "001ee99fc25693fe43bf537f12e01d4b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/bohmerang/eurofighter_2.png"
-dest_files=["res://.godot/imported/eurofighter_2.png-c607b5c804d4dd2bdc9e3115964b2ee4.ctex"]
+dest_files=["res://.godot/imported/eurofighter_2.png-c607b5c804d4dd2bdc9e3115964b2ee4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

@@ -114,7 +114,7 @@ func setup(t: Terrain3D, camera_rig: CameraRig, start: Vector3, toward: Vector3,
 	if many:
 		# a front of up to 24 platoons side by side, 45 m apart, the rest in ranks 55 m behind
 		war = forces > 12
-		think_scale = 1.8 if war else 1.0
+		think_scale = (1.8 if war else 1.0) * (1.5 if Quality.low else 1.0)
 		var cols := mini(forces, 24)
 		for i in forces:
 			var off := (i % cols - (cols - 1) * 0.5) * 45.0
@@ -137,7 +137,7 @@ func setup(t: Terrain3D, camera_rig: CameraRig, start: Vector3, toward: Vector3,
 		mortars = [MORTAR_ROUNDS * maxi(1, forces / 3), MORTAR_ROUNDS * maxi(1, forces / 3)]
 		_cool_mortar = MORTAR_COOLDOWN / maxf(1.0, forces / 8.0)
 	if war:
-		Engine.max_physics_steps_per_frame = 3      # a slow frame must not pile up simulation steps
+		Engine.max_physics_steps_per_frame = 2 if Quality.low else 3      # a slow frame must not pile up simulation steps
 		Engine.physics_ticks_per_second = 30         # half the simulation steps: thousands of men need no more
 		crowd = CrowdView.new()
 		add_child(crowd)
@@ -385,8 +385,10 @@ func finish_deploy() -> void:
 		per[sq.side] += 1
 	war = squads.size() > 24
 	think_scale = 1.8 if war else 1.0
+	if Quality.low:
+		think_scale *= 1.5      # light preset: the men decide a little less often (CPU)
 	if war:
-		Engine.max_physics_steps_per_frame = 3
+		Engine.max_physics_steps_per_frame = 2 if Quality.low else 3
 		Engine.physics_ticks_per_second = 30
 	for i in 2:
 		mortars[i] = MORTAR_ROUNDS * maxi(1, per[i] / 3)

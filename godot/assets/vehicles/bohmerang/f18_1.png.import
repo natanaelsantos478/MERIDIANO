@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpex6o3m5carf"
-path="res://.godot/imported/f18_1.png-28e4c0d98ab601f48aa7781c3117922e.ctex"
+path.s3tc="res://.godot/imported/f18_1.png-28e4c0d98ab601f48aa7781c3117922e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3debd71193aba2aeb2615ec2d963bcc7"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/bohmerang/f18_1.png"
-dest_files=["res://.godot/imported/f18_1.png-28e4c0d98ab601f48aa7781c3117922e.ctex"]
+dest_files=["res://.godot/imported/f18_1.png-28e4c0d98ab601f48aa7781c3117922e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

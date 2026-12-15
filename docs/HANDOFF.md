@@ -6,8 +6,8 @@ Branch de trabalho: `claude/funny-tesla-3um51i`. O dono do projeto joga principa
 
 ## Como rodar
 ```
-git clone https://github.com/natanaelsantos478/GERADOR-DE-IMAGENS-FLOW.git
-cd GERADOR-DE-IMAGENS-FLOW && git checkout claude/funny-tesla-3um51i
+git clone https://github.com/natanaelsantos478/MERIDIANO.git
+cd MERIDIANO && git checkout claude/funny-tesla-3um51i
 npm ci            # Node 22
 npm run dev       # jogo em http://localhost:5173
 npm test          # vitest (sim/dados/render)   |  npm run typecheck

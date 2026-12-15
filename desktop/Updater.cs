@@ -24,7 +24,7 @@ public class Entry {
 }
 
 static class Updater {
- const string Feed = "https://github.com/natanaelsantos478/GERADOR-DE-IMAGENS-FLOW/releases/download/meridiano/";
+ const string Feed = "https://github.com/natanaelsantos478/MERIDIANO/releases/download/meridiano/";
  const string Index = "update2.json"; // update.json é o formato antigo (arquivo inteiro contíguo por pacote)
  const long BlobLimit = 1900L * 1024 * 1024; // GitHub aceita até 2 GB por arquivo
  const int MinChunk = 64 * 1024, MaxChunk = 1024 * 1024;

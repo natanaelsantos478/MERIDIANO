@@ -120,6 +120,8 @@ func setup(s: int, world: CombatSim, is_jet: bool, target: Vector3, from_dir: Ve
 	var key: String = "attack_heli_apache" if s == 0 else "attack_heli_mi24"
 	if jet:
 		var opts := (JETS[s] as Array).filter(func(k): return ResourceLoader.exists(_path(k)))
+		if not (jet_pool.get(s, []) as Array).is_empty():
+			opts = jet_pool[s]
 		key = opts.pick_random() if not opts.is_empty() else ("fighter_f16" if s == 0 else "fighter_su35")
 	if pick_key != "":
 		key = pick_key
@@ -169,9 +171,47 @@ static func _sf_size(key: String) -> float:
 
 
 func _path(key: String) -> String:
+	return model_path(key)
+
+
+static func model_path(key: String) -> String:
 	if key.begins_with("bm_"):
 		return "res://assets/vehicles/bohmerang/%s.glb" % key.substr(3)
 	return "res://assets/vehicles/sf/%s.glb" % key
+
+
+## Jet models of this battle per side (side -> [keys]), picked and warmed up at load time (prepare_models), so no
+## model is read from disk, cut (AirSurfaces) or has its shaders compiled in the middle of the fight.
+static var jet_pool := {}
+static var _keep := []        # the pool's scenes stay loaded (ResourceLoader drops what nothing references)
+
+
+## Picks `per_side` jet models for each side, loads them, cuts their moving parts and shows them for a few frames in
+## front of the camera (under the loading screen) so their shaders compile. Returns the warm-up nodes: free them after.
+static func prepare_models(parent: Node3D, at: Vector3, per_side: int) -> Array:
+	var shown := []
+	jet_pool.clear()
+	var keys := ["attack_heli_apache", "attack_heli_mi24"]
+	for s in 2:
+		var opts := (JETS[s] as Array).filter(func(k): return ResourceLoader.exists(model_path(k)))
+		opts.shuffle()
+		jet_pool[s] = opts.slice(0, per_side)
+		keys.append_array(jet_pool[s])
+	_keep.clear()
+	if ResourceLoader.exists(AirMissile.PATH):
+		_keep.append(load(AirMissile.PATH))
+	var x := 0.0
+	for key in keys:
+		_keep.append(load(model_path(key)))
+		var spec: Array = MODELS[key] if MODELS.has(key) else [_sf_size(key), 0.0, 5.0]
+		var mdl := WarModel.make(model_path(key), spec[0], spec[1], Color(0.3, 0.34, 0.3), true)
+		parent.add_child(mdl)
+		AirSurfaces.build(mdl, key)
+		mdl.global_position = at + Vector3(x, 0.0, 0.0)
+		x += 25.0
+		shown.append(mdl)
+	print("AIRCRAFT models ready ", keys)
+	return shown
 
 
 ## Landing gear up (the "landingOn" parts hidden), the pilot's eye behind the HUD, afterburner flames at the nozzles.
