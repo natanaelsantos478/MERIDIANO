@@ -75,8 +75,14 @@ func _ready() -> void:
 	add_child(rig)
 	Quality.apply_camera(rig.cam)
 	terrain = tb.create(self)
+	if Quality.low:
+		# drawing the whole terrain clipmap into the sun's shadow map was half of the GPU frame on an integrated GPU;
+		# men, vehicles, trees and near buildings keep their shadows
+		terrain.set("cast_shadows", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	rig.terrain = terrain
 	terrain.set_camera(rig.cam)
+	if _debug_flags.has("terrain"):
+		terrain.visible = false     # profiling: heights and collision stay, the clipmap is not drawn
 	var world := pack.load_world()
 	tb.import_pack(pack, {} if _debug_flags.has("city") or _debug_flags.has("grade") else world)
 	await _step(ls, "Materiais do solo", 0.55)

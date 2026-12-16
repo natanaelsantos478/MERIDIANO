@@ -7,11 +7,9 @@ extends RefCounted
 static var low := false
 static var reason := ""
 
-const LOW_VIEW := 3000.0          # camera far plane (m); fog hides the cut
-const LOW_FOG := 0.0011           # minimum fog density so the field fades out before LOW_VIEW
 const LOW_TREES := 0.35           # share of trees planted
 const LOW_SCALE := 0.6            # 3D render scale (FSR 1 upscales to the window)
-const LOW_SHADOW := 250.0         # sun shadow distance (m)
+const LOW_SHADOW := 120.0         # sun shadow distance (m): only near the camera, where a man's or a tank's shadow reads
 const LOW_BUDGET := 220           # weighted load per side on the field (the rest waits as reserve)
 
 
@@ -59,12 +57,12 @@ static func apply_environment(sun: DirectionalLight3D, env: Environment) -> void
 	env.glow_enabled = false
 	if env.sky:
 		env.sky.radiance_size = Sky.RADIANCE_SIZE_256
-	env.fog_density = maxf(env.fog_density, LOW_FOG)
 
 
-static func apply_camera(cam: Camera3D) -> void:
-	if low:
-		cam.far = LOW_VIEW
+static func apply_camera(_cam: Camera3D) -> void:
+	# the whole field stays visible (an aircraft sees the entire map): far things are cheap versions instead
+	# (block buildings, tree pictures, terrain clipmap), not cut off
+	pass
 
 
 static func budget(value: int) -> int:

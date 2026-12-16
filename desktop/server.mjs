@@ -87,8 +87,7 @@ async function prepare(input) {
   });
   return s;
 }
-// Graphics API for the battle. Intel integrated GPUs crash with Vulkan on the first Terrain3D frame (seen on UHD
-// Graphics / i5-1035G1, drivers of 2021 and 2026), while Direct3D 12 runs; dedicated GPUs keep Vulkan.
+// Graphics API for the battle: Vulkan everywhere (integrated GPUs get --quality low, see below).
 // Override: MERIDIANO_GODOT_DRIVER=vulkan|d3d12, or a file render-driver.txt with that word in the cache folder.
 let gpuDriver = null;
 let gpuIntegrated = false;   // only an integrated GPU: the battle gets its light preset (--quality low)
@@ -103,7 +102,8 @@ async function renderDriver() {
       let out = ''; p.stdout.on('data', b => { out += b; }); p.on('error', () => resolve('')); p.on('close', () => resolve(out.trim()));
     });
     const dedicated = /NVIDIA|GeForce|Quadro|Radeon RX|Radeon Pro|Arc(\(TM\))? [AB]\d/i.test(names);
-    if (!dedicated && /Intel/i.test(names)) gpuDriver = 'd3d12';
+    // integrated GPUs keep Vulkan: their battle runs the light preset, whose terrain shader (shaders/terrain_low)
+    // Intel UHD's Vulkan driver accepts; Direct3D 12 there lost the device whenever much new geometry was built
     gpuIntegrated = !dedicated && /Intel|Radeon/i.test(names);
     console.log('GPU:', names || '?', '-> driver', gpuDriver);
   }

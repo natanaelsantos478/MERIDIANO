@@ -23,6 +23,11 @@ func create(parent: Node3D) -> Terrain3D:
 	terrain.assets = Terrain3DAssets.new()
 	terrain.material.world_background = 0  # nothing outside the field
 	terrain.material.auto_shader_enabled = false
+	if Quality.low:
+		# light preset: same relief, simple colour (shaders/terrain_low.gdshader). Terrain3D's full fragment shader
+		# crashes Intel UHD's Vulkan driver; this one runs there, and costs far less on any integrated GPU.
+		terrain.material.set("shader_override", load("res://shaders/terrain_low.gdshader"))
+		terrain.material.set("shader_override_enabled", true)
 	parent.add_child(terrain)
 	return terrain
 
